@@ -73,19 +73,19 @@ runs:
         CONFLUENCE_TOKEN: ${{ inputs.confluence-token }}
         CONFLUENCE_BASE_URL: ${{ inputs.confluence-url }}
         CONFLUENCE_EMAIL: ${{ inputs.confluence-email }}
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_ARGS: ${{ inputs.args }}
       run: |
         ARGS=()
-        CONFIG="${{ inputs.config }}"
-        if [ -n "$CONFIG" ]; then
-          ARGS+=(--config "$CONFIG")
+        if [ -n "$INPUT_CONFIG" ]; then
+          ARGS+=(--config "$INPUT_CONFIG")
         fi
 
-        # Split extra args on whitespace (simple case; quoted args not supported)
-        EXTRA="${{ inputs.args }}"
-        if [ -n "$EXTRA" ]; then
-          read -ra EXTRA_ARGS <<< "$EXTRA"
+        if [ -n "$INPUT_ARGS" ]; then
+          read -ra EXTRA_ARGS <<< "$INPUT_ARGS"
           ARGS+=("${EXTRA_ARGS[@]}")
         fi
 
-        echo "Running: conflux ${{ inputs.command }} ${ARGS[*]:-}"
-        conflux "${{ inputs.command }}" "${ARGS[@]}"
+        echo "Running: conflux $INPUT_COMMAND ${ARGS[*]:-}"
+        conflux "$INPUT_COMMAND" "${ARGS[@]}"

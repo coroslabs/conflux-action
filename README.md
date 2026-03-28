@@ -36,7 +36,7 @@ jobs:
 | `confluence-url` | No | -- | string | Confluence base URL (e.g., `https://acme.atlassian.net/wiki`). Overrides `confluence.base-url` in config. |
 | `confluence-token` | **Yes** | -- | string | Confluence API token. Must be stored as a GitHub Actions secret — never hardcode. |
 | `confluence-email` | No | -- | string | Confluence account email. Overrides `confluence.auth.email` in config. |
-| `args` | No | `''` | string | Raw CLI arguments appended after the command. Escape hatch for flags not covered by typed inputs (e.g., `--dry-run --verbose`). |
+| `args` | No | `''` | string | Raw CLI arguments appended after the command. Escape hatch for flags not covered by typed inputs (e.g., `--dry-run --verbose`). Splits on whitespace — quoted arguments containing spaces are not supported. |
 | `working-directory` | No | `.` | string | Directory to run Conflux from. Config file path is resolved relative to this directory. |
 
 ## Configuration file reference
@@ -209,7 +209,7 @@ settings:
     initial-backoff: 2s
     max-backoff: 60s
   conflict-resolution:
-    strategy: prompt
+    strategy: force-local    # Use force-local or abort in CI — prompt requires interactive input
   git:
     enabled: true
     base-ref: origin/main
