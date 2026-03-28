@@ -1,0 +1,91 @@
+name: 'Conflux Action'
+description: 'Run Conflux CLI commands for bidirectional Markdown-Confluence sync'
+author: 'Coros Labs'
+
+branding:
+  icon: 'refresh-cw'
+  color: 'green'
+
+inputs:
+  command:
+    description: >
+      Conflux command to run. CI-relevant commands: push, pull, rollback,
+      validate, import. Other commands (init, new, preview, version) exist
+      but are typically used locally. Default: push.
+    required: false
+    default: 'push'
+  config:
+    description: >
+      Path to the conflux configuration file, relative to working-directory.
+      If empty, conflux uses its built-in config discovery (searches for
+      conflux.yaml, .conflux.yaml, etc.). See README.md for all options.
+    required: false
+    default: ''
+  confluence-url:
+    description: >
+      Confluence base URL (e.g., https://acme.atlassian.net/wiki).
+      Overrides confluence.base-url in the config file.
+    required: false
+  confluence-token:
+    description: >
+      Confluence API token for authentication. Must be stored as a GitHub
+      Actions secret — never hardcode. Passed as CONFLUENCE_TOKEN env var.
+    required: true
+  confluence-email:
+    description: >
+      Confluence account email address. Overrides confluence.auth.email
+      in the config file.
+    required: false
+  args:
+    description: >
+      Additional CLI arguments appended after the command. Escape hatch
+      for flags not covered by typed inputs (e.g., --dry-run --verbose).
+    required: false
+    default: ''
+  working-directory:
+    description: >
+      Directory to run conflux from. Config file path is resolved relative
+      to this directory.
+    required: false
+    default: '.'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Verify conflux is installed
+      shell: bash
+      run: |
+        if ! command -v conflux >/dev/null 2>&1; then
+          echo "::error::conflux not found on PATH. Add coroslabs/setup-conflux@v1 before this step."
+          echo ""
+          echo "Example:"
+          echo "  - uses: coroslabs/setup-conflux@v1"
+          echo "    with:"
+          echo "      github-token: \${{ secrets.CONFLUX_PAT }}"
+          exit 1
+        fi
+        echo "Found conflux: $(conflux version 2>/dev/null || echo 'unknown version')"
+
+    - name: Run conflux
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CONFLUENCE_TOKEN: ${{ inputs.confluence-token }}
+        CONFLUENCE_BASE_URL: ${{ inputs.confluence-url }}
+        CONFLUENCE_EMAIL: ${{ inputs.confluence-email }}
+      run: |
+        ARGS=()
+        CONFIG="${{ inputs.config }}"
+        if [ -n "$CONFIG" ]; then
+          ARGS+=(--config "$CONFIG")
+        fi
+
+        # Split extra args on whitespace (simple case; quoted args not supported)
+        EXTRA="${{ inputs.args }}"
+        if [ -n "$EXTRA" ]; then
+          read -ra EXTRA_ARGS <<< "$EXTRA"
+          ARGS+=("${EXTRA_ARGS[@]}")
+        fi
+
+        echo "Running: conflux ${{ inputs.command }} ${ARGS[*]:-}"
+        conflux "${{ inputs.command }}" "${ARGS[@]}"
