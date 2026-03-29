@@ -19,7 +19,7 @@ jobs:
 
       - uses: coroslabs/setup-conflux@v1
         with:
-          github-token: ${{ secrets.CONFLUX_PAT }}
+          github-token: ${{ secrets.CONFLUX_GITHUB_TOKEN }}
 
       - uses: coroslabs/conflux-action@v1
         with:
@@ -319,7 +319,7 @@ jobs:
 
       - uses: coroslabs/setup-conflux@v1
         with:
-          github-token: ${{ secrets.CONFLUX_PAT }}
+          github-token: ${{ secrets.CONFLUX_GITHUB_TOKEN }}
 
       - uses: coroslabs/conflux-action@v1
         with:
@@ -357,7 +357,7 @@ jobs:
 
       - uses: coroslabs/setup-conflux@v1
         with:
-          github-token: ${{ secrets.CONFLUX_PAT }}
+          github-token: ${{ secrets.CONFLUX_GITHUB_TOKEN }}
 
       - uses: coroslabs/conflux-action@v1
         with:
@@ -379,17 +379,47 @@ Pass arbitrary CLI flags via the `args` input:
 
 ## Required permissions
 
-| Token | Scope | Purpose |
-|-------|-------|---------|
-| GitHub fine-grained PAT (`CONFLUX_PAT`) | `contents:read` on `coroslabs/conflux` | Download Conflux binary from GitHub Releases (used by `setup-conflux`). |
-| Confluence API token (`CONFLUENCE_TOKEN`) | Full API access | Read and write Confluence pages, attachments, and comments. Generate at [id.atlassian.com/manage-profile/security/api-tokens](https://id.atlassian.com/manage-profile/security/api-tokens). |
+| Secret | Purpose |
+|--------|---------|
+| `CONFLUX_GITHUB_TOKEN` | Token with `contents:read` on `coroslabs/conflux`. Used by `setup-conflux` to download the binary. See [`coroslabs/setup-conflux`](https://github.com/coroslabs/setup-conflux) for how to generate one. |
+| `CONFLUENCE_TOKEN` | Confluence API token. Generate at [id.atlassian.com/manage-profile/security/api-tokens](https://id.atlassian.com/manage-profile/security/api-tokens). |
+
+### Using a GitHub App token
+
+If you prefer short-lived tokens generated at workflow runtime, use a GitHub App with `actions/create-github-app-token`:
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+
+  - name: Generate Conflux token
+    uses: actions/create-github-app-token@v1
+    id: conflux-token
+    with:
+      app-id: ${{ secrets.CONFLUX_APP_ID }}
+      private-key: ${{ secrets.CONFLUX_APP_PRIVATE_KEY }}
+      owner: coroslabs
+      repositories: conflux
+
+  - uses: coroslabs/setup-conflux@v1
+    with:
+      github-token: ${{ steps.conflux-token.outputs.token }}
+
+  - uses: coroslabs/conflux-action@v1
+    with:
+      command: push
+      confluence-token: ${{ secrets.CONFLUENCE_TOKEN }}
+```
+
+The GitHub App must be installed on `coroslabs/conflux` with **Contents: read-only** permission.
+See [`coroslabs/setup-conflux`](https://github.com/coroslabs/setup-conflux) for setup instructions.
 
 ## Troubleshooting
 
 | Error | Cause | Resolution |
 |-------|-------|------------|
 | `conflux: command not found` | Missing setup step | Add `coroslabs/setup-conflux@v1` before this action. |
-| `401 Unauthorized` (GitHub) | Invalid or expired PAT | Regenerate the PAT with `contents:read` scope on `coroslabs/conflux`. |
+| `401 Unauthorized` (GitHub) | Invalid or expired token | Verify `CONFLUX_GITHUB_TOKEN` has `contents:read` on `coroslabs/conflux`. |
 | `401 Unauthorized` (Confluence) | Invalid or expired API token | Regenerate at [id.atlassian.com](https://id.atlassian.com/manage-profile/security/api-tokens). |
 | `config file not found` | No configuration file | Create `.conflux.yaml` in your repo root or set the `config` input. |
 | `checksum mismatch` | Corrupt binary download | Re-run the workflow. If persistent, check the release assets. |

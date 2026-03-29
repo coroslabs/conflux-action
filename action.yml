@@ -56,12 +56,7 @@ runs:
       shell: bash
       run: |
         if ! command -v conflux >/dev/null 2>&1; then
-          echo "::error::conflux not found on PATH. Add coroslabs/setup-conflux@v1 before this step."
-          echo ""
-          echo "Example:"
-          echo "  - uses: coroslabs/setup-conflux@v1"
-          echo "    with:"
-          echo "      github-token: \${{ secrets.CONFLUX_PAT }}"
+          echo "::error::conflux not found on PATH. Add coroslabs/setup-conflux@v1 before this action. See https://github.com/coroslabs/setup-conflux for setup options."
           exit 1
         fi
         echo "Found conflux: $(conflux version 2>/dev/null || echo 'unknown version')"
